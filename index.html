@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>دفتر الأقساط — إدارة محل الأقساط</title>
+  <meta name="description" content="نظام متكامل لإدارة مبيعات الأقساط يعمل دون إنترنت كتطبيق هاتف (PWA) مع حفظ محلي آمن وسريع عبر IndexedDB." />
+
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="دفتر الأقساط" />
+  <meta name="application-name" content="دفتر الأقساط" />
+
+  <!-- Manifest & Icons -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./icons/favicon-64.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+
+    <!-- Header -->
+    <header class="app-header no-print">
+      <div class="brand-group">
+        <div class="brand-icon">
+          <img src="./icons/icon-192.png" alt="أيقونة دفتر الأقساط" />
+        </div>
+        <div style="min-width:0;">
+          <h1 id="header-shop-name" class="brand-title">دفتر الأقساط</h1>
+          <p class="brand-subtitle">
+            <span id="db-status-dot">●</span>
+            <span id="db-status-label">جاري تهيئة IndexedDB...</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btn-install-app" class="btn-install btn-sm hidden" title="تثبيت التطبيق على الهاتف">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          تثبيت التطبيق
+        </button>
+        <label class="sr-only" for="currency-select">العملة</label>
+        <select id="currency-select" class="soft-input" style="padding: 7px 10px; font-size: 12px; font-weight: 600;" title="العملة">
+          <option value="د.ل">د.ل (ليبي)</option>
+          <option value="د.ت">د.ت (تونسي)</option>
+          <option value="ج.م">ج.م (مصري)</option>
+          <option value="ر.س">ر.س (سعودي)</option>
+          <option value="د.إ">د.إ (إماراتي)</option>
+          <option value="د.أ">د.أ (أردني)</option>
+          <option value="$">$ (دولار)</option>
+        </select>
+        <button id="btn-new-contract" class="btn-primary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          عقد جديد
+        </button>
+      </div>
+    </header>
+
+    <!-- Install Promo Banner (shown on mobile/supported browsers when not installed) -->
+    <div id="install-banner" class="install-banner no-print hidden">
+      <div class="install-banner-info">
+        <img src="./icons/icon-96.png" alt="" class="install-banner-icon" />
+        <div>
+          <strong class="text-sm" style="display:block;">ثبّت «دفتر الأقساط» على هاتفك</strong>
+          <span class="text-muted">يعمل فوراً ودون إنترنت مع حفظ بياناتك محلياً بأمان.</span>
+        </div>
+      </div>
+      <div class="flex-row">
+        <button id="btn-banner-install" class="btn-primary btn-sm">تثبيت الآن</button>
+        <button id="btn-banner-dismiss" class="close-btn" title="إخفاء">✕</button>
+      </div>
+    </div>
+
+    <!-- Update Available Banner -->
+    <div id="update-banner" class="install-banner no-print hidden" style="border-color: var(--success);">
+      <span class="font-semibold">يتوفر تحديث جديد للتطبيق جاهز للتطبيق.</span>
+      <button id="btn-apply-update" class="btn-primary btn-sm">تحديث الآن</button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav id="main-nav" class="main-nav no-print">
+      <button data-tab="customers" class="tab-btn active">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        الزبائن والعقود
+        <span id="nav-count-customers" class="badge badge-muted tabular-nums">0</span>
+      </button>
+      <button data-tab="due" class="tab-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        المستحقات والمتأخرات
+        <span id="nav-count-overdue" class="badge badge-error tabular-nums hidden">0</span>
+      </button>
+      <button data-tab="reports" class="tab-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        التقارير والتخزين والنسخ
+      </button>
+    </nav>
+
+    <!-- VIEW: Customers -->
+    <main id="view-customers" class="stack">
+      <section id="kpi-strip" class="kpi-grid kpi-grid-5"></section>
+
+      <section class="surface-card card-pad stack-sm">
+        <div class="filter-row">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="search-input" type="search" class="soft-input w-full search-input" placeholder="ابحث برقم الحساب، اسم الزبون، رقم الهاتف، أو اسم السلعة..." />
+            <button id="btn-clear-search" class="search-clear hidden" title="مسح البحث">✕</button>
+          </div>
+          <div id="status-filters" class="pills-row">
+            <button data-status="all" class="status-pill badge badge-primary pill-btn">الكل</button>
+            <button data-status="overdue" class="status-pill badge badge-muted pill-btn">متأخر</button>
+            <button data-status="active" class="status-pill badge badge-muted pill-btn">جاري السداد</button>
+            <button data-status="paid" class="status-pill badge badge-muted pill-btn">مسدد بالكامل</button>
+          </div>
+        </div>
+        <div id="search-result-meta" class="text-xs text-muted"></div>
+      </section>
+
+      <section class="surface-card desktop-only" style="overflow:hidden;">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>رقم الحساب</th>
+                <th>الزبون / الهاتف</th>
+                <th>السلعة</th>
+                <th>التكلفة / البيع</th>
+                <th>الربح</th>
+                <th>تقدم السداد</th>
+                <th>أول / آخر قسط</th>
+                <th>المتبقي</th>
+                <th>الحالة</th>
+                <th class="end">إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="contracts-tbody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="contracts-cards" class="mobile-only"></section>
+
+      <div id="contracts-empty" class="hidden surface-card card-pad text-center stack-sm" style="padding: 36px 16px; align-items:center;">
+        <p class="font-bold" style="margin:0;">لا توجد عقود مطابقة</p>
+        <p class="text-xs text-muted" style="margin:0;">جرّب تعديل كلمات البحث أو أضف عقد تقسيط جديد.</p>
+        <button id="btn-empty-new" class="btn-primary btn-sm">+ إضافة عقد جديد</button>
+      </div>
+    </main>
+
+    <!-- VIEW: Detail -->
+    <section id="view-detail" class="hidden stack">
+      <div class="flex-between no-print">
+        <button id="btn-back-list" class="btn-secondary btn-sm">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          رجوع إلى القائمة
+        </button>
+        <div class="flex-row">
+          <button id="btn-detail-bulk-pay" class="btn-primary btn-sm">✓ تسديد دفعة سريعة</button>
+          <button id="btn-detail-print" class="btn-secondary btn-sm">طباعة الكشف</button>
+          <button id="btn-detail-edit" class="btn-secondary btn-sm">تعديل</button>
+          <button id="btn-detail-delete" class="badge badge-error pill-btn" style="border-radius:8px; padding:6px 11px;">حذف</button>
+        </div>
+      </div>
+
+      <div class="print-only text-center" style="border-bottom:1px solid #d1d5db; padding-bottom:10px; margin-bottom:10px;">
+        <h2 id="print-shop-title" style="margin:0; font-size:18px;">دفتر الأقساط</h2>
+        <p class="text-xs" style="margin:4px 0 0;">كشف حساب وجدول أقساط الزبون — تاريخ الطباعة: <span id="print-date"></span></p>
+      </div>
+
+      <div id="detail-content" class="stack"></div>
+
+      <div class="print-only" style="margin-top:40px; display:grid; grid-template-columns:1fr 1fr; gap:32px; text-align:center; font-size:12px;">
+        <div><p class="font-semibold" style="margin-bottom:36px;">توقيع الزبون</p><div style="border-bottom:1px solid #9ca3af; width:180px; margin:0 auto;"></div></div>
+        <div><p class="font-semibold" style="margin-bottom:36px;">توقيع وختم المحل</p><div style="border-bottom:1px solid #9ca3af; width:180px; margin:0 auto;"></div></div>
+      </div>
+    </section>
+
+    <!-- VIEW: Due & Overdue -->
+    <section id="view-due" class="hidden stack">
+      <div class="surface-card card-pad filter-row">
+        <div id="due-filters" class="pills-row">
+          <button data-due="all" class="due-pill badge badge-primary pill-btn">كل غير المسدد</button>
+          <button data-due="overdue" class="due-pill badge badge-muted pill-btn">متأخرة</button>
+          <button data-due="this-month" class="due-pill badge badge-muted pill-btn">مستحقة هذا الشهر</button>
+          <button data-due="upcoming" class="due-pill badge badge-muted pill-btn">القادمة</button>
+        </div>
+        <input id="due-search-input" type="search" class="soft-input" style="min-width:220px;" placeholder="بحث باسم الزبون أو رقم الحساب..." />
+      </div>
+
+      <div id="due-summary" class="summary-grid-3"></div>
+
+      <div class="surface-card" style="overflow:hidden;">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="center" style="width:52px;">سداد</th>
+                <th>رقم الحساب</th>
+                <th>الزبون / الهاتف</th>
+                <th>القسط</th>
+                <th>تاريخ الاستحقاق</th>
+                <th>قيمة القسط</th>
+                <th>المتبقي منه</th>
+                <th>الحالة</th>
+                <th class="end">الجدول</th>
+              </tr>
+            </thead>
+            <tbody id="due-tbody"></tbody>
+          </table>
+        </div>
+        <div id="due-empty" class="hidden card-pad text-center text-xs text-muted" style="padding:28px;">لا توجد أقساط مطابقة في هذا التصنيف.</div>
+      </div>
+    </section>
+
+    <!-- VIEW: Reports, Storage & Backup -->
+    <section id="view-reports" class="hidden stack">
+      <div id="reports-kpis" class="kpi-grid kpi-grid-4"></div>
+
+      <div class="surface-card card-pad stack-sm">
+        <div class="flex-between">
+          <div>
+            <h2 style="margin:0; font-size:15px; font-weight:700;">التحصيل الشهري (المستحق مقابل المحصّل)</h2>
+            <p class="text-xs text-muted" style="margin:2px 0 0;">نظرة سريعة على التدفقات النقدية خلال الأشهر النشطة</p>
+          </div>
+          <div class="flex-row text-xs">
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--primary);margin-inline-end:4px;"></span>المستحق</span>
+            <span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--success);margin-inline-end:4px;"></span>المحصّل</span>
+          </div>
+        </div>
+        <div id="cashflow-chart" class="table-wrap"></div>
+      </div>
+
+      <!-- Storage Health / IndexedDB Status -->
+      <div class="surface-card card-pad stack-sm">
+        <div class="flex-between">
+          <div>
+            <h2 style="margin:0; font-size:15px; font-weight:700;">حالة قاعدة البيانات المحلية (IndexedDB) والتثبيت</h2>
+            <p class="text-xs text-muted" style="margin:2px 0 0;">تُحفظ كل عملية فوراً في متصفح جهازك دون الحاجة لإنترنت أو خادم خارجي.</p>
+          </div>
+          <button id="btn-request-persist" class="btn-secondary btn-sm">تفعيل الحفظ الدائم</button>
+        </div>
+        <div id="storage-health-grid" class="storage-grid"></div>
+      </div>
+
+      <div class="two-col-grid">
+        <div class="surface-card card-pad stack-sm">
+          <h2 style="margin:0; font-size:15px; font-weight:700;">إعدادات المحل</h2>
+          <div>
+            <label for="setting-shop-name" class="field-label">اسم المحل (يظهر في العنوان وعند الطباعة)</label>
+            <input id="setting-shop-name" type="text" class="soft-input w-full" placeholder="مثال: محل النور للأقساط" />
+          </div>
+          <div>
+            <label for="setting-currency" class="field-label">رمز العملة</label>
+            <input id="setting-currency" type="text" class="soft-input w-full" placeholder="د.ل" />
+          </div>
+          <div>
+            <button id="btn-save-settings" class="btn-primary btn-sm">حفظ الإعدادات</button>
+          </div>
+        </div>
+
+        <div class="surface-card card-pad stack-sm">
+          <h2 style="margin:0; font-size:15px; font-weight:700;">النسخ الاحتياطي والبيانات</h2>
+          <p class="text-xs text-muted" style="margin:0;">يُنصح بتصدير نسخة احتياطية دورياً والاحتفاظ بها لحماية بياناتك عند تغيير الهاتف.</p>
+          <div class="form-grid-2">
+            <button id="btn-export-json" class="btn-secondary btn-sm">تصدير نسخة احتياطية (JSON)</button>
+            <button id="btn-export-csv" class="btn-secondary btn-sm">تصدير جدول الزبائن (CSV)</button>
+            <label class="btn-secondary btn-sm" style="text-align:center;">
+              استيراد نسخة احتياطية (JSON)
+              <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+            <button id="btn-reset-demo" class="btn-secondary btn-sm">استعادة بيانات تجريبية</button>
+          </div>
+          <div style="padding-top:10px; border-top:1px solid var(--border); display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;">
+            <button id="btn-clear-all" class="badge badge-error pill-btn" style="border-radius:8px; padding:6px 12px;">مسح جميع العقود نهائياً</button>
+            <button id="btn-open-install-guide" class="btn-install btn-sm">طريقة التثبيت على الهاتف</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: Add / Edit Contract -->
+  <div id="modal-contract" class="modal-overlay hidden">
+    <div class="modal-panel modal-lg">
+      <div class="modal-header">
+        <h2 id="modal-contract-title" class="modal-title">إضافة عقد تقسيط جديد</h2>
+        <button id="btn-close-contract-modal" class="close-btn" title="إغلاق">✕</button>
+      </div>
+      <form id="contract-form" class="modal-body stack">
+        <input type="hidden" id="f-id" />
+        <div class="form-grid-3">
+          <div>
+            <label for="f-account" class="field-label">رقم الحساب *</label>
+            <input id="f-account" type="text" required class="soft-input w-full tabular-nums" placeholder="1001" />
+          </div>
+          <div class="col-span-2-sm">
+            <label for="f-name" class="field-label">اسم الزبون الكامل *</label>
+            <input id="f-name" type="text" required class="soft-input w-full" placeholder="مثال: محمد علي الترهوني" />
+          </div>
+          <div>
+            <label for="f-phone" class="field-label">رقم الهاتف *</label>
+            <input id="f-phone" type="tel" required class="soft-input w-full tabular-nums" placeholder="0912345678" />
+          </div>
+          <div class="col-span-2-sm">
+            <label for="f-item" class="field-label">السلعة / الجهاز *</label>
+            <input id="f-item" type="text" required class="soft-input w-full" placeholder="مثال: هاتف آيفون 15 برو أو ثلاجة سامسونج" />
+          </div>
+        </div>
+
+        <div class="form-grid-3" style="padding-top:12px; border-top:1px solid var(--border);">
+          <div>
+            <label for="f-cost" class="field-label">قيمة التكلفة *</label>
+            <input id="f-cost" type="number" step="any" min="0" required class="soft-input w-full tabular-nums" placeholder="0" />
+          </div>
+          <div>
+            <label for="f-sale" class="field-label">قيمة البيع *</label>
+            <input id="f-sale" type="number" step="any" min="0" required class="soft-input w-full tabular-nums" placeholder="0" />
+          </div>
+          <div>
+            <label for="f-down" class="field-label">الدفعة المقدمة (اختياري)</label>
+            <input id="f-down" type="number" step="any" min="0" value="0" class="soft-input w-full tabular-nums" placeholder="0" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="f-count" class="field-label">عدد الأقساط (شهر) *</label>
+            <input id="f-count" type="number" min="1" max="120" value="6" required class="soft-input w-full tabular-nums" />
+            <div id="quick-installments" class="quick-n-row">
+              <button type="button" data-n="3" class="badge badge-muted badge-sq tabular-nums">3</button>
+              <button type="button" data-n="6" class="badge badge-muted badge-sq tabular-nums">6</button>
+              <button type="button" data-n="9" class="badge badge-muted badge-sq tabular-nums">9</button>
+              <button type="button" data-n="10" class="badge badge-muted badge-sq tabular-nums">10</button>
+              <button type="button" data-n="12" class="badge badge-muted badge-sq tabular-nums">12</button>
+              <button type="button" data-n="18" class="badge badge-muted badge-sq tabular-nums">18</button>
+              <button type="button" data-n="24" class="badge badge-muted badge-sq tabular-nums">24</button>
+            </div>
+          </div>
+          <div>
+            <label for="f-first-date" class="field-label">تاريخ أول قسط *</label>
+            <input id="f-first-date" type="date" required class="soft-input w-full tabular-nums" />
+          </div>
+        </div>
+
+        <div class="live-calc-box stack-sm">
+          <div class="live-calc-grid">
+            <div><span class="kpi-label">الربح المتوقع</span><span id="calc-profit" class="font-bold text-sm tabular-nums">—</span></div>
+            <div><span class="kpi-label">المبلغ المقسّط</span><span id="calc-financed" class="font-bold text-sm tabular-nums">—</span></div>
+            <div><span class="kpi-label">قيمة القسط الشهري</span><span id="calc-monthly" class="font-bold text-sm tabular-nums">—</span></div>
+            <div><span class="kpi-label">تاريخ آخر قسط</span><span id="calc-last-date" class="font-bold text-sm tabular-nums" style="color:var(--primary);">—</span></div>
+          </div>
+          <p id="calc-rounding-note" class="hidden text-xs text-muted" style="margin:0;"></p>
+          <details class="text-xs">
+            <summary class="cursor-pointer font-semibold" style="color:var(--primary);">معاينة جدول الأقساط المتوقع</summary>
+            <div id="calc-preview-table" class="table-wrap mt-2" style="max-height:190px; overflow-y:auto; border:1px solid var(--border); border-radius:8px; background:var(--card);"></div>
+          </details>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label for="f-address" class="field-label">العنوان (اختياري)</label>
+            <input id="f-address" type="text" class="soft-input w-full" placeholder="المدينة / المنطقة" />
+          </div>
+          <div>
+            <label for="f-notes" class="field-label">ملاحظات (اختياري)</label>
+            <input id="f-notes" type="text" class="soft-input w-full" placeholder="اسم الكفيل، مدة الضمان..." />
+          </div>
+        </div>
+
+        <label id="edit-preserve-wrap" class="hidden" style="align-items:center; gap:8px; font-size:12px; cursor:pointer;">
+          <input id="f-preserve-paid" type="checkbox" checked class="check-pay" />
+          الاحتفاظ بحالات التسديد المسجلة سابقاً عند تحديث الجدول (حسب رقم القسط)
+        </label>
+
+        <p id="form-error" class="hidden badge badge-error" style="border-radius:8px; padding:8px 12px; margin:0; justify-content:flex-start;"></p>
+
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-contract" class="btn-secondary">إلغاء</button>
+          <button type="submit" id="btn-submit-contract" class="btn-primary">حفظ وإنشاء جدول الأقساط</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Quick Bulk Pay -->
+  <div id="modal-bulk-pay" class="modal-overlay hidden">
+    <div class="modal-panel modal-md">
+      <div class="modal-header">
+        <h3 class="modal-title">تسديد دفعة سريعة</h3>
+        <button id="btn-close-bulk-pay" class="close-btn">✕</button>
+      </div>
+      <form id="bulk-pay-form" class="modal-body stack-sm">
+        <p id="bulk-pay-desc" class="text-xs text-muted" style="margin:0;"></p>
+        <div>
+          <label for="bulk-amount" class="field-label">المبلغ المدفوع</label>
+          <input id="bulk-amount" type="number" step="any" min="0.01" required class="soft-input w-full font-bold tabular-nums" />
+        </div>
+        <div>
+          <label for="bulk-date" class="field-label">تاريخ السداد</label>
+          <input id="bulk-date" type="date" required class="soft-input w-full tabular-nums" />
+        </div>
+        <div>
+          <label for="bulk-note" class="field-label">ملاحظة (اختياري)</label>
+          <input id="bulk-note" type="text" class="soft-input w-full" placeholder="تحويل بنكي / نقداً" />
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="btn-cancel-bulk-pay" class="btn-secondary btn-sm">إلغاء</button>
+          <button type="submit" class="btn-primary btn-sm">تأكيد التسديد</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Install Guide (iOS / Manual Instructions) -->
+  <div id="modal-install" class="modal-overlay hidden">
+    <div class="modal-panel modal-md">
+      <div class="modal-header">
+        <h3 class="modal-title">تثبيت «دفتر الأقساط» على الهاتف</h3>
+        <button id="btn-close-install-modal" class="close-btn">✕</button>
+      </div>
+      <div class="modal-body stack-sm">
+        <div id="install-modal-android" class="stack-sm">
+          <p class="text-sm font-semibold" style="margin:0;">أندرويد (Chrome / Edge)</p>
+          <ol class="ios-steps">
+            <li class="ios-step"><span class="ios-step-num">1</span><span>اضغط على زر القائمة <strong>(⋮)</strong> أعلى المتصفح.</span></li>
+            <li class="ios-step"><span class="ios-step-num">2</span><span>اختر <strong>«تثبيت التطبيق»</strong> أو <strong>«إضافة إلى الشاشة الرئيسية»</strong>.</span></li>
+            <li class="ios-step"><span class="ios-step-num">3</span><span>سيظهر التطبيق بأيقونته الخاصة ويعمل بسرعة حتى دون إنترنت.</span></li>
+          </ol>
+        </div>
+        <div id="install-modal-ios" class="stack-sm" style="padding-top:10px; border-top:1px solid var(--border);">
+          <p class="text-sm font-semibold" style="margin:0;">آيفون / آيباد (Safari)</p>
+          <ol class="ios-steps">
+            <li class="ios-step"><span class="ios-step-num">1</span><span>افتح التطبيق عبر متصفح <strong>Safari</strong>.</span></li>
+            <li class="ios-step"><span class="ios-step-num">2</span><span>اضغط على أيقونة المشاركة <strong>(Share)</strong> أسفل الشاشة.</span></li>
+            <li class="ios-step"><span class="ios-step-num">3</span><span>اختر <strong>«إضافة إلى الشاشة الرئيسية» (Add to Home Screen)</strong> ثم اضغط «إضافة».</span></li>
+          </ol>
+        </div>
+        <div class="text-xs text-muted" style="padding:10px; border-radius:10px; background:color-mix(in srgb, var(--primary) 8%, transparent);">
+          ملاحظة: يتم حفظ جميع بياناتك محلياً في المتصفح عبر <strong>IndexedDB</strong>، ولتفعيل زر التثبيت المباشر على الهاتف يجب فتح مجلد التطبيق (<code>installment-pwa</code>) عبر رابط <code>https://</code> (مثل GitHub Pages أو Netlify أو Vercel).
+        </div>
+        <div class="modal-footer">
+          <button id="btn-install-now-from-modal" class="btn-primary btn-sm hidden">تثبيت التطبيق الآن</button>
+          <button id="btn-ok-install-modal" class="btn-secondary btn-sm">حسناً</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Confirm Dialog -->
+  <div id="modal-confirm" class="modal-overlay hidden">
+    <div class="modal-panel modal-sm">
+      <div class="modal-body stack-sm">
+        <h3 id="confirm-title" class="modal-title">تأكيد العملية</h3>
+        <p id="confirm-message" class="text-sm text-muted" style="margin:0;"></p>
+        <div class="modal-footer" style="border-top:none; padding-top:4px;">
+          <button id="btn-confirm-cancel" class="btn-secondary btn-sm">إلغاء</button>
+          <button id="btn-confirm-ok" class="badge badge-error pill-btn" style="border-radius:8px; padding:7px 14px;">تأكيد</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container no-print"></div>
+
+  <script src="./db.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

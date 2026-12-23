@@ -1,0 +1,56 @@
+{
+  "name": "دفتر الأقساط — إدارة محل الأقساط",
+  "short_name": "دفتر الأقساط",
+  "description": "تطبيق سريع يعمل دون إنترنت لإدارة محل الأقساط، حساب الأرباح وتاريخ آخر قسط، جداول السداد، والبحث الفوري عن الزبائن مع حفظ محلي آمن في IndexedDB.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1220",
+  "theme_color": "#0f766e",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon-96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "إضافة عقد جديد",
+      "short_name": "عقد جديد",
+      "description": "فتح نموذج تسجيل عقد تقسيط جديد مباشرة",
+      "url": "./?action=new",
+      "icons": [{ "src": "./icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+    },
+    {
+      "name": "المستحقات والمتأخرات",
+      "short_name": "المتأخرات",
+      "description": "عرض الأقساط المستحقة والمتأخرة",
+      "url": "./?tab=due",
+      "icons": [{ "src": "./icons/icon-96.png", "sizes": "96x96", "type": "image/png" }]
+    }
+  ]
+}
